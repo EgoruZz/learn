@@ -99,7 +99,10 @@ BucketStats bucket_stats(const Map& m) {
 }
 
 // --- A.7. Гистограмма бакетов без таблицы: O(n) вместо O(n²) на уже
-// деградировавшей цепочке; результат совпадает с bucket_stats ---
+// деградировавшей цепочке. Гистограмма по hash % B — модель бакетов;
+// стандарт не требует, чтобы unordered_map клал ключ именно в
+// hash % bucket_count (libc++/libstdc++ могут совпадать или нет) — для
+// диагностики распределения хеша, не контейнера ---
 template <typename H>
 BucketStats bucket_histogram(const vector<long long>& keys, size_t B, H h) {
     vector<int> cnt(B, 0);
@@ -223,11 +226,12 @@ int rotation_shift(const string& s, const string& t) {
 // успешный поиск; max_chain растёт как Θ(log n / log log n) ---
 double expected_chain(double alpha) { return 1.0 + alpha / 2.0; }
 
-// --- C.2. FNV-1a с seed: быстрый некриптографический хеш строк ---
+// --- C.2. FNV-1a 64: классическая не перемешиваемая; для таблиц лучше
+// SafeHash (см. A.2) ---
 uint64_t fnv1a64(const string& s, uint64_t seed = 0xcbf29ce484222325ULL) {
     uint64_t h = seed;
     for (unsigned char c : s) { h ^= c; h *= 0x100000001b3ULL; }
-    return safe_hash_int(h);
+    return h;
 }
 
 // --- C.3. Выбор хеш-функции под задачу ---
@@ -415,7 +419,8 @@ int main() {
     cout << "  ожидаемая цепочка при α=" << sg.load << ": "
          << hp.expected_chain(sg.load) << " (ожидаем 1.5); выбор функции: "
          << hp.choose_hash(true, false, false) << "\n";
-    cout << "  FNV-1a(\"hello\") = " << hp.fnv1a64("hello") << "\n";
+    cout << "  FNV-1a(\"hello\") = " << hp.fnv1a64("hello")
+         << " (ожидаем 11831194018420276491)\n";
 
     auto groups = hp.group_by_hash({5, 15, 25, 105, 205, 7, 17},
                                    [](long long x) { return (size_t)(x % 10); });
