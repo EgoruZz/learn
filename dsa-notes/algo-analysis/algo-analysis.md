@@ -1,6 +1,6 @@
 # **АНАЛИЗ АЛГОРИТМОВ**
 
-> Разделы a–k: `algo-analysis/a/` ... `algo-analysis/k/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Цепочка наследования: `ComplexityBasics` (a) ← `AsymptoticAnalysis` (b) ← `AnalysisMethods` (c) ← `RecursionAnalysis` (d) ← `PracticalAnalysis` (e) ← `SpaceComplexity` (f) ← `NPTheory` (g) ← `AdvancedTopics` (h) ← `OlympiadTechniques` (i) ← `AnalysisTools` (j) ← `ModernComplexity` (k). Каждый конспект использует материал предыдущих.
+> Разделы a–h: `algo-analysis/a/` ... `algo-analysis/h/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Цепочка наследования: `ComplexityBasics` (a) ← `AsymptoticAnalysis` (b) ← `AnalysisMethods` (c) ← `RecursionAnalysis` (d) ← `PracticalAnalysis` (e) ← `SpaceComplexity` (f) ← `NPTheory` (g) ← `AdvancedTopics` (h). Классы `OlympiadTechniques` (i), `AnalysisTools` (j), `ModernComplexity` (k) запланированы, ещё не написаны. Каждый конспект использует материал предыдущих.
 >
 > **Связи с другими ветками:** теория вероятностей (вероятностный анализ, Монте-Карло) — `math/prob-and-stats/`; комбинаторика (комбинаторный анализ, числа Каталана/Стёрлинга) — `math/combinatorics/`; структуры данных (амортизированный анализ) — `struct/`; динамическое программирование (анализ ДП) — `dynamic.md`; графы (графовые алгоритмы) — `graph.md`; строки (Z-функция, суффиксные структуры) — `string.md`; хеширование (хеш-таблицы, вероятностные структуры) — `hashing/`; техники алгоритмов (сортировки, поиск, жадные) — `technique.md`.
 

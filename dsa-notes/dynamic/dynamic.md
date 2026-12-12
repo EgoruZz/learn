@@ -1,6 +1,6 @@
 # **ДИНАМИЧЕСКОЕ ПРОГРАММИРОВАНИЕ**
 
-> Разделы A–J: `dynamic/a/` ... `dynamic/j/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Классы образуют цепочку наследования: `DPBasics` (a.cpp) ← `LinearDP` (b.cpp) ← `MatrixDP` (c.cpp) ← `SegmentDP` (d.cpp) ← `SubsetDP` (e.cpp) ← `ProfileDP` (f.cpp) ← `TreeDP` (g.cpp) ← `GraphDP` (h.cpp) ← `SpecialDP` (i.cpp) ← `OptimizationDP` (j.cpp): каждый конспект использует материал предыдущих. Имена классов финализируются при написании каждого конспекта.
+> Разделы A–J: `dynamic/a/` ... `dynamic/j/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Классы образуют цепочку наследования: `DPBasics` (a.cpp) ← `LinearDP` (b.cpp) ← `MatrixDP` (c.cpp) ← `SegmentDP` (d.cpp) ← `SubsetDP` (e.cpp) ← `ProfileDP` (f.cpp) ← `TreeDP` (g.cpp) ← `GraphDP` (h.cpp) ← `SpecialDP` (i.cpp) ← `OptimizationDP` (j.cpp): каждый конспект использует материал предыдущих. Имена классов соответствуют текущим конспектам.
 
 ---
 
