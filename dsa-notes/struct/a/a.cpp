@@ -743,6 +743,126 @@ vector<int> nse(const vector<int>& a) { return mono_scan(a, 0, 1, true); }   // 
 vector<int> pge(const vector<int>& a) { return mono_scan(a, 1, 0, true); }   // previous greater element
 vector<int> pse(const vector<int>& a) { return mono_scan(a, 1, 1, true); }   // previous smaller element
 
+// --- C.5. Вычисление выражений: приоритеты, инфикс->постфикс, постфикс, баланс скобок ---
+// (мосты для SyntaxStructures, i.cpp: op_prec / infix_to_postfix / eval_postfix / is_balanced)
+// Четыре примитива выражений: таблица приоритетов, shunting yard, оценка
+// постфикса и проверка парности скобок. Здесь — база; парсеры (AST, Пратт,
+// shift-reduce) и валидация живут в struct/i и переиспользуют эти методы.
+
+// Приоритет оператора: +,- → 1; *,/ → 2; ^ → 3; прочее (скобки, операнды) → 0.
+// Контракт: op_prec('*') == 2.
+int op_prec(char c) const {
+    if (c == '+' || c == '-') return 1;
+    if (c == '*' || c == '/') return 2;
+    if (c == '^') return 3;
+    return 0;
+}
+
+// Парность скобок () [] {}: открывающая — push; закрывающая — сверка с
+// вершиной (стек пуст или пара не та → false). В конце стек должен быть пуст.
+// Прочие символы не влияют на баланс. O(n) времени, O(n) памяти.
+bool is_balanced(const string& s) const {
+    vector<char> st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') { st.push_back(c); continue; }
+        if (c != ')' && c != ']' && c != '}') continue;
+        char want = (c == ')') ? '(' : (c == ']') ? '[' : '{';
+        if (st.empty() || st.back() != want) return false;
+        st.pop_back();
+    }
+    return st.empty();
+}
+
+// Инфикс → постфикс (shunting yard). Операнды: числа (цифры, многозначные —
+// копятся в один токен) и переменные-буквы (одна буква — один токен).
+// Операторы + - * / ^ — по op_prec; '^' правоассоциативен, остальные
+// левоассоциативны; скобки () задают группы. Выход — токены через пробел
+// (с завершающим пробелом, как to_string у ShuntingYard в i.cpp).
+// Унарный минус не поддерживается (в i.cpp он вводится отдельно как '~');
+// символы вне алфавита (не цифра/буква/скобка/известный оператор) пропускаются —
+// вход предполагается корректным (проверка — is_balanced + Lexer в i.cpp).
+// Контракт: infix_to_postfix("2+3*4") == "2 3 4 * + ". O(n) времени, O(n) памяти.
+string infix_to_postfix(const string& s) const {
+    string out;
+    vector<char> ops;
+    auto right_assoc = [](char c) { return c == '^'; };
+    size_t i = 0, n = s.size();
+    while (i < n) {
+        char c = s[i];
+        if (c == ' ') { ++i; continue; }
+        if (c >= '0' && c <= '9') {                       // число: копим цифры
+            while (i < n && s[i] >= '0' && s[i] <= '9') out += s[i++];
+            out += ' ';
+            continue;
+        }
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {   // переменная
+            out += c; out += ' ';
+            ++i;
+            continue;
+        }
+        if (c == '(') { ops.push_back(c); ++i; continue; }
+        if (c == ')') {
+            while (!ops.empty() && ops.back() != '(') { out += ops.back(); out += ' '; ops.pop_back(); }
+            if (!ops.empty()) ops.pop_back();              // снимаем '('
+            ++i;
+            continue;
+        }
+        // оператор: выталкиваем старшие, а при равном приоритете — только
+        // у левоассоциативных ('^' правоассоциативен и ждёт операнд справа)
+        while (!ops.empty() && ops.back() != '(' &&
+               (op_prec(ops.back()) > op_prec(c) ||
+                (op_prec(ops.back()) == op_prec(c) && !right_assoc(c)))) {
+            out += ops.back(); out += ' ';
+            ops.pop_back();
+        }
+        ops.push_back(c);
+        ++i;
+    }
+    while (!ops.empty()) { out += ops.back(); out += ' '; ops.pop_back(); }
+    return out;
+}
+
+// Оценка постфикса: токены через пробел; операнды — целые (возможно
+// многозначные), операторы + - * / ^; стек значений. '^' — целочисленное
+// возведение в степень, итеративно (без плавающей точки). Некорректный вход
+// (недостаточно операндов, деление на 0, неизвестный токен, лишние значения)
+// не роняет программу: возвращается 0 (исключения в ветке не используются).
+// Контракт: eval_postfix("2 3 4 * +") == 14. O(n) времени, O(n) памяти.
+long long eval_postfix(const string& s) const {
+    vector<long long> st;
+    auto apply = [&st](char op) -> bool {
+        if (st.size() < 2) return false;
+        long long b = st.back(); st.pop_back();
+        long long a = st.back(); st.pop_back();
+        long long r = 0;
+        if (op == '+') r = a + b;
+        else if (op == '-') r = a - b;
+        else if (op == '*') r = a * b;
+        else if (op == '/') { if (b == 0) return false; r = a / b; }
+        else if (op == '^') {
+            if (b < 0) return false;                      // не целый результат
+            r = 1;
+            for (long long k = 0; k < b; k++) r *= a;
+        } else return false;                              // неизвестный токен
+        st.push_back(r);
+        return true;
+    };
+    size_t i = 0, n = s.size();
+    while (i < n) {
+        if (s[i] == ' ') { ++i; continue; }
+        if (s[i] >= '0' && s[i] <= '9') {
+            long long v = 0;
+            while (i < n && s[i] >= '0' && s[i] <= '9') v = v * 10 + (s[i++] - '0');
+            st.push_back(v);
+            continue;
+        }
+        if (!apply(s[i])) return 0;
+        ++i;
+    }
+    if (st.size() != 1) return 0;
+    return st.back();
+}
+
 // =============================================================
 // D. ОЧЕРЕДИ (FIFO — FIRST IN, FIRST OUT)
 // =============================================================
