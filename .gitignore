@@ -10,6 +10,8 @@
 
 # OpenCode (agent config & skills) — локальная конфигурация
 .opencode/
+memory.jsonl
+.serena/
 
 # Compiled files & build artifacts
 *.dSYM/

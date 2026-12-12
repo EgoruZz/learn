@@ -5,6 +5,5 @@
     "prompts/warm_up.txt",
     "prompts/websites.txt",
     "prompts/workflow.txt"
-  ],
-  "inline_completion": true
+  ]
 }
