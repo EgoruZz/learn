@@ -172,7 +172,10 @@ bool fuzz_hash_table(int operations = 1000) {
         if (op == 0) {
             table[key] = i;
         } else if (op == 1) {
-            table.find(key);
+            // find возвращает итератор; результат не используется —
+            // поиск как fuzz-операция без чтения результата,
+            // подавляем nodiscard
+            (void)table.find(key);
         } else {
             table.erase(key);
         }
