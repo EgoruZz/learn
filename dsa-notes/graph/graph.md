@@ -1,8 +1,8 @@
 # **ТЕОРИЯ ГРАФОВ**
 
-> Разделы a–m: `graph/a/` ... `graph/m/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Цепочка наследования: `GraphBasics` (a) ← `ConnectivityAlgorithms` (b) ← `ShortestPaths` (c) ← `SpanningTrees` (d) ← `EulerHamilton` (e) ← `TreeAlgorithms` (f) ← `MatchingAlgorithms` (g) ← `NetworkFlow` (h) ← `PlanarGraphs` (i) ← `SpecialGraphs` (j) ← `ProbabilisticGraph` (k) ← `DynamicGraphAlgorithms` (l). Каждый конспект использует материал предыдущих и переиспользует реализации из смежных веток.
+> Разделы a–l: `graph/a/` ... `graph/l/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Цепочка наследования: `GraphBasics` (a) ← `ConnectivityAlgorithms` (b) ← `ShortestPaths` (c) ← `SpanningTrees` (d) ← `EulerHamilton` (e) ← `TreeAlgorithms` (f) ← `MatchingAlgorithms` (g) ← `NetworkFlow` (h) ← `PlanarGraphs` (i) ← `SpecialGraphs` (j) ← `ProbabilisticGraph` (k) ← `DynamicGraphAlgorithms` (l). Каждый конспект использует материал предыдущих и переиспользует реализации из смежных веток.
 >
-> **Связи с другими ветками:** система непересекающихся множеств (DSU/Union-Find) — `struct.md` (III.A); приоритетные очереди и кучи (binary, Fibonacci, pairing, leftist, radix) — `struct.md` (IV); дерево отрезков и дерево Фенвика — `struct.md` (V); бинарные подъёмы и LCA — `struct.md` (II, VI.B); декомпозиции деревьев (HLD, центроидная) — `struct.md` (VI.C); декартово дерево (Treap) — `struct.md` (II.F); амортизированный анализ — `analysis.md`; ДП на графах и DAG — `dynamic.md` (H); ДП на деревьях — `dynamic.md` (G); жадные алгоритмы и матроиды — `technique.md` (V); бинарный поиск как приём — `technique.md` (II); хеш-таблицы и вероятностные структуры — `hashing.md`; модулярная арифметика и теория чисел — `math/number-theory`; линейная алгебра (матрицы, собственные значения, спектральный анализ) — `math/linear-algebra`; комбинаторика (подсчёт путей, числа Каталана) — `math/combinatorics`; геометрия (предикаты ориентации, вычислительная геометрия) — `geometry.md`.
+> **Связи с другими ветками:** система непересекающихся множеств (DSU/Union-Find) — `struct.md` (III.A); приоритетные очереди и кучи (binary, Fibonacci, pairing, leftist, radix) — `struct.md` (IV); дерево отрезков и дерево Фенвика — `struct.md` (V); бинарные подъёмы и LCA — `struct.md` (II, VI.B); декомпозиции деревьев (HLD, центроидная) — `struct.md` (VI.C); декартово дерево (Treap) — `struct.md` (II.F); амортизированный анализ — `algo-analysis.md`; ДП на графах и DAG — `dynamic.md` (H); ДП на деревьях — `dynamic.md` (G); жадные алгоритмы и матроиды — `technique.md` (V); бинарный поиск как приём — `technique.md` (II); хеш-таблицы и вероятностные структуры — `hashing.md`; модулярная арифметика и теория чисел — `math/number-theory`; линейная алгебра (матрицы, собственные значения, спектральный анализ) — `math/linear-algebra`; комбинаторика (подсчёт путей, числа Каталана) — `math/combinatorics`; геометрия (предикаты ориентации, вычислительная геометрия) — `geometry.md`.
 
 ---
 
@@ -244,7 +244,7 @@
 *   **A* Search Algorithm:**
     *   Функция оценки: `f(v) = g(v) + h(v)`, где `g(v)` — стоимость от старта, `h(v)` — эвристика до цели
     *   **Admissible heuristic:** `h(v) ≤ h*(v)` (реальная стоимость) — гарантия оптимальности
-    *   **Consistent heuristic:** `h(v) ≤ c(v,u) + h(u)` —更强的 условие, не требует reopen
+    *   **Consistent heuristic:** `h(v) ≤ c(v,u) + h(u)` — более сильное условие, не требует reopen
     *   Сложность: `O(b^d)` в худшем, на практике экспоненциально лучше BFS при хорошей эвристике
 *   **Greedy Best First Search:** `f(v) = h(v)` — только эвристика; не оптимален, но быстр
 *   **IDA* (Iterative Deepening A*):** порог `f ≤ limit`, увеличение порога; `O(b^d)` времени, `O(d)` памяти
@@ -402,7 +402,7 @@
 > `g/g.md` · `g/g.cpp` · `struct MatchingAlgorithms : TreeAlgorithms`
 
 ### **A. Двудольные паросочетания**
-*   **Теорема Холла (Hall's Marriage Theorem):** в двудольном графе `G = (L ∪ R, E)` существует完美 паросочетание ⟺ для любого `S ⊆ L`: `|N(S)| ≥ |S|`
+*   **Теорема Холла (Hall's Marriage Theorem):** в двудольном графе `G = (L ∪ R, E)` существует совершенное паросочетание ⟺ для любого `S ⊆ L`: `|N(S)| ≥ |S|`
 *   **Алгоритм Куна (Kuhn's Algorithm):**
     *   DFS/BFS поиск augmenting path (путь увеличения) от каждой свободной вершины
     *   Сложность: `O(VE)` — худший случай
@@ -414,11 +414,11 @@
     *   Взвешенное двудольное паросочетание — Hungarian algorithm (VII.C)
 
 ### **B. Паросочетания в общих графах**
-*   **Теорема Татта (Tutte's Theorem):** граф имеет完美 паросочетание ⟺ для любого `S ⊆ V`: о(G − S) ≤ |S| (число нечётных компонент)
+*   **Теорема Татта (Tutte's Theorem):** граф имеет совершенное паросочетание ⟺ для любого `S ⊆ V`: о(G − S) ≤ |S| (число нечётных компонент)
 *   **Алгоритм Эдмондса (Blossom Algorithm):**
     *   Сжатие нечётных циклов («цветов») в «цветы» — устранение «Stranget cycles»
     *   Сложность: `O(V³)` реализация
-*   **Матрица Татта (Tutte Matrix):** `T[i][j] = x_{ij}` если `(i,j) ∈ E`, `0` иначе; `det(T) ≠ 0` ⟺完美 паросочетание; рандомизированный алгоритм за `O(V^ω)`
+*   **Матрица Татта (Tutte Matrix):** `T[i][j] = x_{ij}` если `(i,j) ∈ E`, `0` иначе; `det(T) ≠ 0` ⟺ совершенное паросочетание; рандомизированный алгоритм за `O(V^ω)`
 
 ### **C. Взвешенные паросочетания**
 *   **Взвешенное паросочетание в двудольных графах:**
@@ -445,7 +445,7 @@
 
 ### **A. Максимальный поток (Max-Flow)**
 *   **Алгоритм Форда-Фалкерсона (Ford-Fulkerson):**
-    *   Итеративно: ищем augmenting path в residual graph, увеличиваем поток; пока路径 нет
+    *   Итеративно: ищем augmenting path в residual graph, увеличиваем поток; пока пути нет
     *   Сложность: `O(E · |f*|)` где `|f*|` — величина максимального потока (целочисленные capacities)
 *   **Алгоритм Эдмондса-Карпа (Edmonds-Karp):**
     *   BFS для поиска кратчайшего augmenting path → `O(VE²)`
@@ -467,7 +467,7 @@
     *   Итеративно: ищем кратчайший augmenting path (с потенциалами/Johnson) → `O(F · E log V)` где `F` — величина потока
 *   **Cycle Canceling:**
     *   Начинаем с произвольного потока; ищем отрицательные циклы в residual graph → уменьшаем стоимость
-*   **Minimum Cost Maximum Flow:**先 max-flow, потом min-cost; или combined
+*   **Minimum Cost Maximum Flow:** сначала max-flow, потом min-cost; или combined
 *   **Cost Scaling:** асимптотически лучшие алгоритмы для больших сетей
 
 ### **D. Специальные виды потоков**

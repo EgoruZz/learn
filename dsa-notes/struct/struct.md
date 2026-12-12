@@ -1,8 +1,8 @@
 # **СТРУКТУРЫ ДАННЫХ**
 
-> Разделы I–XI: `struct/a/` ... `struct/k/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Классы образуют цепочку наследования: `LinearStructures` (a.cpp) ← `SearchTrees` (b.cpp) ← `SetStructures` (c.cpp) ← `Heaps` (d.cpp) ← `RangeQueries` (e.cpp) ← `SqrtStructures` (f.cpp) ← `PersistentStructures` (g.cpp) ← `ConcurrentStructures` (h.cpp) ← `SyntaxStructures` (i.cpp) ← `CachingStructures` (j.cpp) ← `TheoreticalStructures` (k.cpp): каждый конспект использует материал предыдущих (арены и курсоры из I, представления деревьев из II, амортизационный анализ из V и analysis.md). Имена классов финализируются при написании каждого конспекта.
+> Разделы I–XI: `struct/a/` ... `struct/k/` — каждый раздел — конспект `X.md` + реализация `X.cpp`. Классы образуют цепочку наследования: `LinearStructures` (a.cpp) ← `SearchTrees` (b.cpp) ← `SetStructures` (c.cpp) ← `Heaps` (d.cpp) ← `RangeQueries` (e.cpp) ← `SqrtStructures` (f.cpp) ← `PersistentStructures` (g.cpp) ← `ConcurrentStructures` (h.cpp) ← `SyntaxStructures` (i.cpp) ← `CachingStructures` (j.cpp) ← `TheoreticalStructures` (k.cpp): каждый конспект использует материал предыдущих (арены и курсоры из I, представления деревьев из II, амортизационный анализ из V и `algo-analysis.md`). Имена классов соответствуют текущим конспектам.
 >
-> **Связи с другими ветками:** строковые контейнеры, rope, trie, суффиксные структуры, парсеры строк — `string.md`; представления графов (Adjacency, CSR, Forward Star), Incidence Matrix, структуры динамической связности — `graph.md`; пространственные структуры (R-Tree, KD-Tree, QuadTree/Octree) — `geometry.md`; монотонная очередь и оптимизации ДП — `dynamic.md` (J); амортизированный анализ, массив с удвоением — `analysis.md`; бинарный поиск как приём над структурами — `technique.md`; структуры на числовых множествах (решёта, факторизация) — `math/number-theory`.
+> **Связи с другими ветками:** строковые контейнеры, rope, trie, суффиксные структуры, парсеры строк — `string.md`; представления графов (Adjacency, CSR, Forward Star), Incidence Matrix, структуры динамической связности — `graph.md`; пространственные структуры (R-Tree, KD-Tree, QuadTree/Octree) — `geometry.md`; монотонная очередь и оптимизации ДП — `dynamic.md` (J); амортизированный анализ, массив с удвоением — `algo-analysis.md`; бинарный поиск как приём над структурами — `technique.md`; структуры на числовых множествах (решёта, факторизация) — `math/number-theory`.
 
 ---
 
@@ -15,7 +15,7 @@
         *   C-style arrays
         *   `std::array` (фиксированный размер)
     *   **Динамические массивы**
-        *   `std::vector` - амортизированный анализ, управление capacity, рост (фактор роста `2`/`1.5` — выбор компромисса память/скорость); амортизация `push_back` — связь `analysis.md`
+        *   `std::vector` - амортизированный анализ, управление capacity, рост (фактор роста `2`/`1.5` — выбор компромисса память/скорость); амортизация `push_back` — связь `algo-analysis.md`
         *   Small Vector Optimization (SSO для векторов)
         *   `std::string` как динамический массив символов, SSO — связь `string.md`
     *   **Порядок и память**
@@ -266,7 +266,7 @@
 *   **Биномиальная куча:**
     *   Binomial Heap (лес биномиальных деревьев, слияние O(log n), бинарное представление размера)
 *   **Фибоначчиева куча:**
-    *   Fibbonaci Heap (каскадное сокращение, decrease-key O(1) амортизированно; потенциальная функция — связь `analysis.md`)
+    *   Fibbonaci Heap (каскадное сокращение, decrease-key O(1) амортизированно; потенциальная функция — связь `algo-analysis.md`)
 *   **Парная куча (Pairing Heap)** — практическая альтернатива Фибоначчиевой
 *   **Левосторонняя куча (Leftist Heap)** — merge за O(log n), ранг по правому пути
 *   **Косая куча (Skew Heap):**

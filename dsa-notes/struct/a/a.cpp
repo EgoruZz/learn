@@ -743,6 +743,193 @@ vector<int> nse(const vector<int>& a) { return mono_scan(a, 0, 1, true); }   // 
 vector<int> pge(const vector<int>& a) { return mono_scan(a, 1, 0, true); }   // previous greater element
 vector<int> pse(const vector<int>& a) { return mono_scan(a, 1, 1, true); }   // previous smaller element
 
+// --- C.5. Вычисление выражений: приоритеты, инфикс->постфикс, постфикс, баланс скобок ---
+// (мосты для SyntaxStructures, i.cpp: op_prec / infix_to_postfix / eval_postfix / is_balanced)
+// Четыре примитива выражений: таблица приоритетов, shunting yard, оценка
+// постфикса и проверка парности скобок. Здесь — база; парсеры (AST, Пратт,
+// shift-reduce) и валидация живут в struct/i и переиспользуют эти методы.
+
+// Приоритет оператора: +,- → 1; *,/ → 2; ^ → 3; прочее (скобки, операнды) → 0.
+// Контракт: op_prec('*') == 2.
+int op_prec(char c) const {
+    if (c == '+' || c == '-') return 1;
+    if (c == '*' || c == '/') return 2;
+    if (c == '^') return 3;
+    return 0;
+}
+
+// Парность скобок () [] {}: открывающая — push; закрывающая — сверка с
+// вершиной (стек пуст или пара не та → false). В конце стек должен быть пуст.
+// Прочие символы не влияют на баланс. O(n) времени, O(n) памяти.
+bool is_balanced(const string& s) const {
+    vector<char> st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') { st.push_back(c); continue; }
+        if (c != ')' && c != ']' && c != '}') continue;
+        char want = (c == ')') ? '(' : (c == ']') ? '[' : '{';
+        if (st.empty() || st.back() != want) return false;
+        st.pop_back();
+    }
+    return st.empty();
+}
+
+// Инфикс → постфикс (shunting yard). Операнды: числа (цифры, многозначные —
+// копятся в один токен) и переменные-буквы (одна буква — один токен).
+// Операторы + - * / ^ — по op_prec; '^' правоассоциативен, остальные
+// левоассоциативны; скобки () задают группы. Выход — токены через пробел
+// (с завершающим пробелом, как to_string у ShuntingYard в i.cpp).
+// Унарный минус не поддерживается (в i.cpp он вводится отдельно как '~').
+// Вход валидируется по последовательности токенов: флаг expect_operand
+// (операнд — только в позиции операнда, оператор — только после операнда,
+// '(' — только в позиции операнда, ')' — только после операнда); посторонний
+// символ — ошибка; в конце expect_operand должен быть false, а стек
+// операторов пуст. Ошибка → пустая строка.
+// Канал err (string* err = nullptr): очищается в начале вызова; при ошибке
+// в *err записывается короткое описание, при успехе остаётся пустым —
+// контракт общий с eval_postfix.
+// Контракт: infix_to_postfix("2+3*4") == "2 3 4 * + ". O(n) времени, O(n) памяти.
+string infix_to_postfix(const string& s, string* err = nullptr) const {
+    if (err) err->clear();
+    string out;
+    vector<char> ops;
+    auto right_assoc = [](char c) { return c == '^'; };
+    auto fail = [err](const char* msg) -> string {
+        if (err) *err = msg;
+        return string();
+    };
+    bool expect_operand = true;      // ждём операнд (число/букву/'(')
+    size_t i = 0, n = s.size();
+    while (i < n) {
+        char c = s[i];
+        if (c == ' ') { ++i; continue; }
+        if (c >= '0' && c <= '9') {                       // число: копим цифры
+            if (!expect_operand) return fail("два операнда подряд");
+            while (i < n && s[i] >= '0' && s[i] <= '9') out += s[i++];
+            out += ' ';
+            expect_operand = false;
+            continue;
+        }
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {   // переменная
+            if (!expect_operand) return fail("два операнда подряд");
+            out += c; out += ' ';
+            expect_operand = false;
+            ++i;
+            continue;
+        }
+        if (c == '(') {
+            if (!expect_operand) return fail("пропущен оператор перед '('");
+            ops.push_back(c); ++i; expect_operand = true;
+            continue;
+        }
+        if (c == ')') {
+            if (expect_operand) return fail("пустая скобочная группа");
+            while (!ops.empty() && ops.back() != '(') { out += ops.back(); out += ' '; ops.pop_back(); }
+            if (ops.empty()) return fail("несбалансированные скобки");   // ')' без '('
+            ops.pop_back();                                // снимаем '('
+            ++i;
+            expect_operand = false;
+            continue;
+        }
+        if (c != '+' && c != '-' && c != '*' && c != '/' && c != '^')
+            return fail("неизвестный символ");
+        if (expect_operand) return fail("оператор без левого операнда");
+        // оператор: выталкиваем старшие, а при равном приоритете — только
+        // у левоассоциативных ('^' правоассоциативен и ждёт операнд справа)
+        while (!ops.empty() && ops.back() != '(' &&
+               (op_prec(ops.back()) > op_prec(c) ||
+                (op_prec(ops.back()) == op_prec(c) && !right_assoc(c)))) {
+            out += ops.back(); out += ' ';
+            ops.pop_back();
+        }
+        ops.push_back(c);
+        expect_operand = true;
+        ++i;
+    }
+    if (expect_operand) return fail("незаконченное выражение");
+    while (!ops.empty()) {
+        if (ops.back() == '(') return fail("несбалансированные скобки");
+        out += ops.back(); out += ' ';
+        ops.pop_back();
+    }
+    return out;
+}
+
+// Оценка постфикса: токены через пробел; операнды — целые (возможно
+// многозначные), операторы + - * / ^; стек значений. Все арифметические
+// операции проверяются на переполнение long long (__builtin_*_overflow) —
+// при переполнении операция отклоняется. '^' — целочисленное возведение в
+// степень быстрым алгоритмом (binpow, O(log b) умножений) с проверкой
+// переполнения на каждом умножении; b < 0 — ошибка «нецелая степень»;
+// b == 0 → 1 (в том числе 0^0 = 1 — соглашение binpow, чтобы степень
+// оставалась тотальной на неотрицательных показателях). Деление: b == 0 —
+// ошибка; a == LLONG_MIN && b == -1 — ошибка (результат непредставим).
+// Некорректный вход (недостаточно операндов, лишние операнды, неизвестный
+// токен) не роняет программу: возвращается 0. Диагностика — через
+// необязательный канал err: он очищается в начале вызова; при ошибке в *err
+// записывается короткое описание, при успехе остаётся пустым — контракт
+// общий с infix_to_postfix. ВНИМАНИЕ: без err ошибка неотличима от
+// результата 0 — это осознанный компромисс (демо-контракт i.cpp
+// eval_postfix("2 3 4 * +") == 14 канал не использует).
+// Контракт: eval_postfix("2 3 4 * +") == 14. O(n) времени, O(n) памяти.
+long long eval_postfix(const string& s, string* err = nullptr) const {
+    if (err) err->clear();
+    vector<long long> st;
+    auto fail = [err](const char* msg) -> long long {
+        if (err) *err = msg;
+        return 0;
+    };
+    auto apply = [&st, &fail](char op) -> bool {
+        if (st.size() < 2) { fail("недостаточно операндов"); return false; }
+        long long b = st.back(); st.pop_back();
+        long long a = st.back(); st.pop_back();
+        long long r = 0;
+        if (op == '+') {
+            if (__builtin_add_overflow(a, b, &r)) { fail("переполнение при сложении"); return false; }
+        } else if (op == '-') {
+            if (__builtin_sub_overflow(a, b, &r)) { fail("переполнение при вычитании"); return false; }
+        } else if (op == '*') {
+            if (__builtin_mul_overflow(a, b, &r)) { fail("переполнение при умножении"); return false; }
+        } else if (op == '/') {
+            if (b == 0) { fail("деление на ноль"); return false; }
+            if (a == LLONG_MIN && b == -1) { fail("переполнение при делении"); return false; }
+            r = a / b;
+        } else if (op == '^') {
+            if (b < 0) { fail("нецелая степень"); return false; }
+            r = 1;                                       // b == 0 → 1 (в т.ч. 0^0 = 1)
+            long long base = a, exp = b;
+            while (exp > 0) {                            // binpow: O(log b)
+                if (exp & 1) {
+                    if (__builtin_mul_overflow(r, base, &r)) { fail("переполнение при возведении в степень"); return false; }
+                }
+                exp >>= 1;
+                if (exp > 0 && __builtin_mul_overflow(base, base, &base)) { fail("переполнение при возведении в степень"); return false; }
+            }
+        } else { fail("неизвестный токен"); return false; }
+        st.push_back(r);
+        return true;
+    };
+    size_t i = 0, n = s.size();
+    while (i < n) {
+        if (s[i] == ' ') { ++i; continue; }
+        if (s[i] >= '0' && s[i] <= '9') {
+            long long v = 0;
+            while (i < n && s[i] >= '0' && s[i] <= '9') {
+                int d = s[i++] - '0';
+                if (__builtin_mul_overflow(v, 10LL, &v) ||
+                    __builtin_add_overflow(v, (long long)d, &v)) {
+                    return fail("переполнение при чтении числа");
+                }
+            }
+            st.push_back(v);
+            continue;
+        }
+        if (!apply(s[i])) return 0;
+        ++i;
+    }
+    if (st.size() != 1) return fail(st.empty() ? "недостаточно операндов" : "лишние операнды");
+    return st.back();
+}
+
 // =============================================================
 // D. ОЧЕРЕДИ (FIFO — FIRST IN, FIRST OUT)
 // =============================================================

@@ -167,4 +167,4 @@
 
 ### **3.2. Нейронные сети**
 * Функция потерь (cross-entropy) = оценка правдоподобия
-* Backpropagation = градиентный спуск на负 log-likelihood
+* Backpropagation = градиентный спуск на отрицательный log-likelihood
