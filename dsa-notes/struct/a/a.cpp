@@ -778,35 +778,57 @@ bool is_balanced(const string& s) const {
 // Операторы + - * / ^ — по op_prec; '^' правоассоциативен, остальные
 // левоассоциативны; скобки () задают группы. Выход — токены через пробел
 // (с завершающим пробелом, как to_string у ShuntingYard в i.cpp).
-// Унарный минус не поддерживается (в i.cpp он вводится отдельно как '~');
-// символы вне алфавита (не цифра/буква/скобка/известный оператор) пропускаются —
-// вход предполагается корректным (проверка — is_balanced + Lexer в i.cpp).
+// Унарный минус не поддерживается (в i.cpp он вводится отдельно как '~').
+// Вход валидируется по последовательности токенов: флаг expect_operand
+// (операнд — только в позиции операнда, оператор — только после операнда,
+// '(' — только в позиции операнда, ')' — только после операнда); посторонний
+// символ — ошибка; в конце expect_operand должен быть false, а стек
+// операторов пуст. Ошибка → пустая строка (и *err, если канал передан).
 // Контракт: infix_to_postfix("2+3*4") == "2 3 4 * + ". O(n) времени, O(n) памяти.
-string infix_to_postfix(const string& s) const {
+string infix_to_postfix(const string& s, string* err = nullptr) const {
     string out;
     vector<char> ops;
     auto right_assoc = [](char c) { return c == '^'; };
+    auto fail = [err](const char* msg) -> string {
+        if (err) *err = msg;
+        return string();
+    };
+    bool expect_operand = true;      // ждём операнд (число/букву/'(')
     size_t i = 0, n = s.size();
     while (i < n) {
         char c = s[i];
         if (c == ' ') { ++i; continue; }
         if (c >= '0' && c <= '9') {                       // число: копим цифры
+            if (!expect_operand) return fail("два операнда подряд");
             while (i < n && s[i] >= '0' && s[i] <= '9') out += s[i++];
             out += ' ';
+            expect_operand = false;
             continue;
         }
         if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {   // переменная
+            if (!expect_operand) return fail("два операнда подряд");
             out += c; out += ' ';
+            expect_operand = false;
             ++i;
             continue;
         }
-        if (c == '(') { ops.push_back(c); ++i; continue; }
+        if (c == '(') {
+            if (!expect_operand) return fail("пропущен оператор перед '('");
+            ops.push_back(c); ++i; expect_operand = true;
+            continue;
+        }
         if (c == ')') {
+            if (expect_operand) return fail("пустая скобочная группа");
             while (!ops.empty() && ops.back() != '(') { out += ops.back(); out += ' '; ops.pop_back(); }
-            if (!ops.empty()) ops.pop_back();              // снимаем '('
+            if (ops.empty()) return fail("несбалансированные скобки");   // ')' без '('
+            ops.pop_back();                                // снимаем '('
             ++i;
+            expect_operand = false;
             continue;
         }
+        if (c != '+' && c != '-' && c != '*' && c != '/' && c != '^')
+            return fail("неизвестный символ");
+        if (expect_operand) return fail("оператор без левого операнда");
         // оператор: выталкиваем старшие, а при равном приоритете — только
         // у левоассоциативных ('^' правоассоциативен и ждёт операнд справа)
         while (!ops.empty() && ops.back() != '(' &&
@@ -816,34 +838,67 @@ string infix_to_postfix(const string& s) const {
             ops.pop_back();
         }
         ops.push_back(c);
+        expect_operand = true;
         ++i;
     }
-    while (!ops.empty()) { out += ops.back(); out += ' '; ops.pop_back(); }
+    if (expect_operand) return fail("незаконченное выражение");
+    while (!ops.empty()) {
+        if (ops.back() == '(') return fail("несбалансированные скобки");
+        out += ops.back(); out += ' ';
+        ops.pop_back();
+    }
     return out;
 }
 
 // Оценка постфикса: токены через пробел; операнды — целые (возможно
-// многозначные), операторы + - * / ^; стек значений. '^' — целочисленное
-// возведение в степень, итеративно (без плавающей точки). Некорректный вход
-// (недостаточно операндов, деление на 0, неизвестный токен, лишние значения)
-// не роняет программу: возвращается 0 (исключения в ветке не используются).
+// многозначные), операторы + - * / ^; стек значений. Все арифметические
+// операции проверяются на переполнение long long (__builtin_*_overflow) —
+// при переполнении операция отклоняется. '^' — целочисленное возведение в
+// степень быстрым алгоритмом (binpow, O(log b) умножений) с проверкой
+// переполнения на каждом умножении; b < 0 — ошибка «нецелая степень»;
+// b == 0 → 1 (в том числе 0^0 = 1 — соглашение binpow, чтобы степень
+// оставалась тотальной на неотрицательных показателях). Деление: b == 0 —
+// ошибка; a == LLONG_MIN && b == -1 — ошибка (результат непредставим).
+// Некорректный вход (недостаточно операндов, лишние операнды, неизвестный
+// токен) не роняет программу: возвращается 0. Диагностика — через
+// необязательный канал err: при ошибке *err получает короткое описание,
+// при успехе не трогается. ВНИМАНИЕ: без err ошибка неотличима от
+// результата 0 — это осознанный компромисс (демо-контракт i.cpp
+// eval_postfix("2 3 4 * +") == 14 канал не использует).
 // Контракт: eval_postfix("2 3 4 * +") == 14. O(n) времени, O(n) памяти.
-long long eval_postfix(const string& s) const {
+long long eval_postfix(const string& s, string* err = nullptr) const {
     vector<long long> st;
-    auto apply = [&st](char op) -> bool {
-        if (st.size() < 2) return false;
+    auto fail = [err](const char* msg) -> long long {
+        if (err) *err = msg;
+        return 0;
+    };
+    auto apply = [&st, &fail](char op) -> bool {
+        if (st.size() < 2) { fail("недостаточно операндов"); return false; }
         long long b = st.back(); st.pop_back();
         long long a = st.back(); st.pop_back();
         long long r = 0;
-        if (op == '+') r = a + b;
-        else if (op == '-') r = a - b;
-        else if (op == '*') r = a * b;
-        else if (op == '/') { if (b == 0) return false; r = a / b; }
-        else if (op == '^') {
-            if (b < 0) return false;                      // не целый результат
-            r = 1;
-            for (long long k = 0; k < b; k++) r *= a;
-        } else return false;                              // неизвестный токен
+        if (op == '+') {
+            if (__builtin_add_overflow(a, b, &r)) { fail("переполнение при сложении"); return false; }
+        } else if (op == '-') {
+            if (__builtin_sub_overflow(a, b, &r)) { fail("переполнение при вычитании"); return false; }
+        } else if (op == '*') {
+            if (__builtin_mul_overflow(a, b, &r)) { fail("переполнение при умножении"); return false; }
+        } else if (op == '/') {
+            if (b == 0) { fail("деление на ноль"); return false; }
+            if (a == LLONG_MIN && b == -1) { fail("переполнение при делении"); return false; }
+            r = a / b;
+        } else if (op == '^') {
+            if (b < 0) { fail("нецелая степень"); return false; }
+            r = 1;                                       // b == 0 → 1 (в т.ч. 0^0 = 1)
+            long long base = a, exp = b;
+            while (exp > 0) {                            // binpow: O(log b)
+                if (exp & 1) {
+                    if (__builtin_mul_overflow(r, base, &r)) { fail("переполнение при возведении в степень"); return false; }
+                }
+                exp >>= 1;
+                if (exp > 0 && __builtin_mul_overflow(base, base, &base)) { fail("переполнение при возведении в степень"); return false; }
+            }
+        } else { fail("неизвестный токен"); return false; }
         st.push_back(r);
         return true;
     };
@@ -852,14 +907,20 @@ long long eval_postfix(const string& s) const {
         if (s[i] == ' ') { ++i; continue; }
         if (s[i] >= '0' && s[i] <= '9') {
             long long v = 0;
-            while (i < n && s[i] >= '0' && s[i] <= '9') v = v * 10 + (s[i++] - '0');
+            while (i < n && s[i] >= '0' && s[i] <= '9') {
+                int d = s[i++] - '0';
+                if (__builtin_mul_overflow(v, 10LL, &v) ||
+                    __builtin_add_overflow(v, (long long)d, &v)) {
+                    return fail("переполнение при чтении числа");
+                }
+            }
             st.push_back(v);
             continue;
         }
         if (!apply(s[i])) return 0;
         ++i;
     }
-    if (st.size() != 1) return 0;
+    if (st.size() != 1) return fail(st.empty() ? "недостаточно операндов" : "лишние операнды");
     return st.back();
 }
 
